@@ -1,0 +1,29 @@
+name: Easy GitHub RDP
+
+on:
+  workflow_dispatch:
+
+jobs:
+  rdp:
+    runs-on: windows-latest
+    timeout-minutes: 360
+
+    steps:
+      - name: Enable RDP
+        run: |
+          net user runneradmin P@ssw0rd123 /add
+          net localgroup administrators runneradmin /add
+          reg add "HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server" /v fDenyTSConnections /t REG_DWORD /d 0 /f
+          netsh advfirewall firewall set rule group="remote desktop" new enable=yes
+
+      - name: Download ngrok
+        run: |
+          Invoke-WebRequest https://bin.equinox.io/c/bNyj1mQVY4c/ngrok-v3-stable-windows-amd64.zip -OutFile ngrok.zip
+          tar -xf ngrok.zip
+
+      - name: Start ngrok
+        run: |
+          .\ngrok.exe config add-authtoken 386B23abC5ouYIQH4R3wSOPzGxc_7aRy965U2bDtfcrCpFGdV
+          Start-Process -NoNewWindow .\ngrok.exe "tcp 3389"
+          timeout /t 15
+          curl http://127.0.0.1:4040/api/tunnels
